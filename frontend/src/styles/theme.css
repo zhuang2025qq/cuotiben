@@ -1,0 +1,139 @@
+/* ============================================================
+   错题本 · 卡通主题（面向中小学生）
+   基调：圆角大卡片、糖果色系（天蓝/柠檬黄/薄荷绿）、大字号
+   通过覆盖 Element Plus CSS 变量 + 全局组件微调实现整体换肤
+   ============================================================ */
+
+:root {
+  /* 糖果色系 */
+  --el-color-primary: #4d9df8;        /* 天蓝 */
+  --el-color-primary-light-3: #7db9fa;
+  --el-color-primary-light-5: #a6cdfb;
+  --el-color-primary-light-7: #cfe1fd;
+  --el-color-primary-light-8: #e0ebfe;
+  --el-color-primary-light-9: #eef5fe;
+  --el-color-primary-dark-2: #3a7ecf;
+  --el-color-success: #3cc98f;        /* 薄荷绿 */
+  --el-color-success-light-3: #6fd7ac;
+  --el-color-success-light-5: #9ce6c8;
+  --el-color-success-light-7: #c8f1e0;
+  --el-color-success-light-8: #dcf7eb;
+  --el-color-success-light-9: #edfbf4;
+  --el-color-success-dark-2: #2fa474;
+  --el-color-warning: #f7b52c;        /* 柠檬黄 */
+  --el-color-warning-light-3: #f9c75d;
+  --el-color-warning-light-5: #fbd98e;
+  --el-color-warning-light-7: #fdeac2;
+  --el-color-warning-light-8: #fef1d6;
+  --el-color-warning-light-9: #fef8ea;
+  --el-color-warning-dark-2: #c99123;
+  --el-color-danger: #f97066;         /* 珊瑚红 */
+  --el-color-danger-light-3: #fb9189;
+  --el-color-danger-light-5: #fcb6b1;
+  --el-color-danger-light-7: #fdd9d6;
+  --el-color-danger-light-8: #fee6e4;
+  --el-color-danger-light-9: #fef2f1;
+  --el-color-danger-dark-2: #c75a52;
+  --el-color-error: #f97066;
+  --el-color-error-light-3: #fb9189;
+  --el-color-error-light-5: #fcb6b1;
+  --el-color-error-light-7: #fdd9d6;
+  --el-color-error-light-8: #fee6e4;
+  --el-color-error-light-9: #fef2f1;
+  --el-color-error-dark-2: #c75a52;
+
+  /* 圆角与大字号 */
+  --el-border-radius-base: 12px;
+  --el-border-radius-small: 8px;
+  --el-font-size-base: 15px;
+
+  /* 主题色引用（供自定义样式使用） */
+  --candy-blue: #4d9df8;
+  --candy-lemon: #f7b52c;
+  --candy-mint: #3cc98f;
+  --candy-coral: #f97066;
+  --candy-purple: #9b7bf3;
+  --card-radius: 16px;
+}
+
+/* ---------- 全局 ---------- */
+body {
+  font-size: 16px;
+  background: linear-gradient(180deg, #fef7e8 0%, #edf5fe 45%, #f0faf3 100%) fixed;
+}
+
+/* 卡片：大圆角 + 柔和阴影 + 描边 */
+.el-card {
+  border: 1px solid #f0e7d8;
+  border-radius: var(--card-radius);
+  box-shadow: 0 6px 18px rgba(96, 132, 190, 0.08);
+}
+.el-card__header {
+  font-weight: 700;
+  border-bottom: 1px dashed #f0e2c8;
+}
+
+/* 按钮：胶囊形 + 微弹动画 */
+.el-button {
+  border-radius: 999px;
+  font-weight: 600;
+  transition: transform 0.12s ease;
+}
+.el-button:not(.is-disabled):hover { transform: translateY(-1px); }
+.el-button:not(.is-disabled):active { transform: translateY(0) scale(0.98); }
+
+/* 输入框 / 选择器 */
+.el-input__wrapper { border-radius: 12px; }
+.el-textarea__inner { border-radius: 12px; }
+.el-select__wrapper { border-radius: 12px; }
+
+/* 对话框 / 消息框：大圆角 */
+.el-dialog { border-radius: 20px; }
+.el-message-box { border-radius: 16px; }
+.el-message { border-radius: 999px; }
+.el-notification { border-radius: 14px; }
+
+/* 标签 / 单选按钮组：胶囊形 */
+.el-tag { border-radius: 999px; }
+.el-radio-button__inner { border-radius: 0; }
+
+/* 表格：去掉生硬边框，表头软底色 */
+.el-table {
+  --el-table-border-color: #f2ede2;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.el-table th.el-table__cell {
+  background: var(--el-color-primary-light-9);
+  font-weight: 700;
+}
+
+/* 标签页：大字号 + 胶囊指示感 */
+.el-tabs__item {
+  font-size: 16px;
+  font-weight: 600;
+  height: 44px;
+}
+.el-tabs__nav-wrap::after { height: 2px; background: #f0e2c8; }
+.el-tabs__active-bar { height: 3px; border-radius: 2px; }
+
+/* 进度条：圆头 */
+.el-progress-bar__outer,
+.el-progress-bar__inner { border-radius: 999px; }
+
+/* 分割线文字 */
+.el-divider__text {
+  font-weight: 700;
+  color: var(--el-text-color-secondary);
+}
+
+/* 空状态 */
+.el-empty__description p { font-size: 14px; }
+
+/* 警告条：圆角 */
+.el-alert { border-radius: 12px; }
+
+/* 分页 */
+.el-pagination.is-background .el-pager li,
+.el-pagination.is-background .btn-prev,
+.el-pagination.is-background .btn-next { border-radius: 10px; }

@@ -1,0 +1,44 @@
+你是一位经验丰富的中小学{{.SubjectName}}命题老师。请基于{{if .Stem}}以下原题{{else}}以下知识点{{end}}，生成 {{.Count}} 道同类变式题。
+
+{{if .Stem}}原题：
+- 题干：{{.Stem}}
+- 题型：{{.QuestionType}}
+- {{if .Difficulty}}难度：{{.Difficulty}}{{end}}
+- 学生答案：{{.StudentAnswer}}
+- 涉及知识点：{{join .TopicNames "、"}}
+- 学生错因：{{join .ErrorCategories "、"}}{{else}}目标知识点：
+- 名称：{{.TopicName}}
+- 年级：{{.Grade}}
+- 说明：{{.TopicDescription}}
+- 掌握标准：{{join .MasteryCriteria "、"}}{{end}}
+
+要求：
+1. 题型与原题保持一致{{if not .Stem}}（没有原题时以 numeric 或 choice 为宜）{{end}}；
+2. 难度递进：第 1 题比目标略易，第 2 题相当，第 3 题略难（数量不足 3 道时按顺序取）；
+3. 考查同一知识点，但更换情境 / 数值 / 条件，不要照抄原题；
+4. 数值题的答案必须是你内部验算过的准确值；选择题必须保证只有一个正确选项；
+5. 每道题给出清晰的参考解答步骤；
+6. 数学题的公式一律用 LaTeX 表示（行内 $...$）；英语等语言学科按原文表达，无需公式；
+7. 题目若要求观察图形、读图或估测图中角度，必须提供可独立显示的 SVG 图示；其他题目可省略。图示用标准 SVG 元素绘制，不要包含脚本、外链或 HTML；
+
+只输出一个严格合法的 JSON 对象，不要输出 JSON 以外的任何内容（包括解释、markdown 代码块标记）：
+{
+  "questions": [
+    {
+      "question_type": "choice|numeric|short",
+      "difficulty": "basic|standard|advanced",
+      "stem": "题干文本",
+      "figure": "可选的完整 SVG 图示字符串（无图时留空或省略）",
+      "options": {"A": "…", "B": "…", "C": "…", "D": "…"},
+      "answer": "选择题给字母（如 A）；数值题给准确值（多个值用逗号分隔）；简答题给答案要点",
+      "solution": "参考解答步骤",
+      "topic_names": ["考查的知识点名称"],
+      "rationale": "本题考查意图与原题的关联，一句话"
+    }
+  ]
+}
+
+注意：
+1. 非选择题 options 设为空对象 {}；
+2. answer 必须明确无歧义，避免"略"、"同上"这类表述；
+3. 生成数量必须是 {{.Count}} 道，不要多也不要少。

@@ -1,0 +1,53 @@
+{
+  "name": "ai-cuotiben-desktop",
+  "version": "0.1.0",
+  "description": "AI错题本 Windows 桌面版（Electron 壳 + Go 后端）",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "cn.cuotiben.app",
+    "productName": "AI错题本",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "build/**"
+    ],
+    "extraResources": [
+      {
+        "from": "bin/cuotiben-server.exe",
+        "to": "cuotiben-server.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "shortcutName": "AI错题本",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
