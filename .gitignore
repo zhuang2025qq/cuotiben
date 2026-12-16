@@ -13,6 +13,11 @@ backend/dist/
 
 # Electron 打包二进制产物
 desktop/bin/
+desktop/release/
+desktop/dist/
+
+# 交叉编译产物
+dist/
 
 # 本地开发工具缓存
 .omx/

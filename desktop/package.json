@@ -1,12 +1,16 @@
 {
   "name": "ai-cuotiben-desktop",
   "version": "0.1.0",
-  "description": "AI错题本 Windows 桌面版（Electron 壳 + Go 后端）",
+  "description": "AI错题本桌面版（Electron 壳 + Go 后端，Windows / macOS / Linux）",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64"
+    "dist": "electron-builder --win nsis --x64",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:mac": "bash ../scripts/package-desktop.sh mac arm64",
+    "dist:mac:x64": "bash ../scripts/package-desktop.sh mac amd64",
+    "dist:linux": "bash ../scripts/package-desktop.sh linux amd64"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -15,8 +19,10 @@
   "build": {
     "appId": "cn.cuotiben.app",
     "productName": "AI错题本",
+    "artifactName": "AI错题本-${version}-${os}-${arch}.${ext}",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "main.js",
@@ -26,15 +32,17 @@
       {
         "from": "bin/cuotiben-server.exe",
         "to": "cuotiben-server.exe"
+      },
+      {
+        "from": "bin/cuotiben-server",
+        "to": "cuotiben-server"
       }
     ],
     "win": {
       "target": [
         {
           "target": "nsis",
-          "arch": [
-            "x64"
-          ]
+          "arch": ["x64"]
         }
       ],
       "icon": "build/icon.ico"
@@ -45,6 +53,46 @@
       "allowToChangeInstallationDirectory": false,
       "shortcutName": "AI错题本",
       "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "icon": "build/icon.png",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "用于拍摄错题照片并识别录入",
+        "NSCalendarsUsageDescription": "不涉及",
+        "NSMicrophoneUsageDescription": "不涉及"
+      }
+    },
+    "dmg": {
+      "artifactName": "AI错题本-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "category": "Education",
+      "executableName": "ai-cuotiben",
+      "synopsis": "AI错题本",
+      "description": "面向中小学生的本地化 AI 错题本",
+      "icon": "build/icon.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "artifactName": "AI错题本-${version}-linux-${arch}.${ext}"
+    },
+    "deb": {
+      "depends": [
+        "libnss3",
+        "libgtk-3-0",
+        "libxss1",
+        "libasound2 | libasound2t64",
+        "libgbm1",
+        "xdg-utils"
+      ]
     }
   },
   "allowScripts": {

@@ -14,7 +14,7 @@ else
 EXT :=
 endif
 
-.PHONY: all frontend backend build run dev clean cross build-windows cuotiben4win
+.PHONY: all frontend backend build run dev clean cross build-windows build-desktop-mac build-desktop-linux cuotiben4win
 
 all: frontend backend
 
@@ -43,11 +43,15 @@ dev-backend:
 
 ## Windows 桌面版后端：交叉编译到 desktop/bin/（Electron 壳 extraResources 用）
 build-windows: frontend
-	@mkdir -p desktop/bin
-	cd backend && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
-		go build -ldflags "$(LDFLAGS) -X cuotiben/internal/config.Version=$(VERSION)" \
-		-o ../desktop/bin/cuotiben-server.exe ./cmd/cuotiben
-	@echo "Windows 后端已编译到 desktop/bin/cuotiben-server.exe"
+	VERSION=$(VERSION) bash scripts/build-desktop-server.sh windows amd64
+
+## macOS 桌面版后端：按当前机器架构编译到 desktop/bin/（Electron 壳 extraResources 用）
+build-desktop-mac: frontend
+	VERSION=$(VERSION) bash scripts/build-desktop-server.sh darwin $$(go env GOARCH)
+
+## Linux 桌面版后端：交叉编译到 desktop/bin/（Electron 壳 extraResources 用）
+build-desktop-linux: frontend
+	VERSION=$(VERSION) bash scripts/build-desktop-server.sh linux amd64
 
 ## Windows 发行目录：构建前端 + 交叉编译制品到 cuotiben4win/（含启动脚本 start.bat）
 cuotiben4win:

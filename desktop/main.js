@@ -3,7 +3,7 @@
 // 职责：单实例 → 拉起 Go 后端子进程（-child，stdin 保活）→ 就绪后开窗加载
 // 127.0.0.1 → 关窗后端优雅退出。摄像头权限在安全上下文（回环地址）下放行。
 
-const { app, BrowserWindow, dialog, session, shell } = require('electron')
+const { app, BrowserWindow, Menu, dialog, session, shell } = require('electron')
 const { spawn } = require('node:child_process')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -32,19 +32,32 @@ if (!gotLock) {
 }
 
 // ---------- 后端可执行文件定位 ----------
+// 打包后由 electron-builder 的 extraResources 放到 resources/ 下，
+// 各平台文件名不同（Windows 带 .exe，macOS/Linux 无后缀）。
+function serverBinName() {
+  return process.platform === 'win32' ? 'cuotiben-server.exe' : 'cuotiben-server'
+}
+
 function serverBin() {
   if (process.env.CUOTIBEN_SERVER_BIN) return process.env.CUOTIBEN_SERVER_BIN
+  const name = serverBinName()
   if (app.isPackaged) {
-    // 安装后：resources\cuotiben-server.exe（electron-builder extraResources）
-    return path.join(process.resourcesPath, 'cuotiben-server.exe')
+    return path.join(process.resourcesPath, name)
   }
-  // 开发模式：desktop/bin/ 按平台命名（Windows 为 .exe，macOS/Linux 无后缀）
-  const name = process.platform === 'win32' ? 'cuotiben-server.exe' : 'cuotiben-server'
-  return path.join(__dirname, 'bin', name)
+  // 开发模式：desktop/bin/ 下按当前平台命名；同时兼容手动放入的 cuotiben-server(.exe)
+  const candidates = [
+    path.join(__dirname, 'bin', name),
+    path.join(__dirname, 'bin', `cuotiben-${process.platform}-${process.arch}${process.platform === 'win32' ? '.exe' : ''}`),
+  ]
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p
+  }
+  return candidates[0]
 }
 
 // 配置文件路径与 Go 端 os.UserConfigDir() 一致：
-// Windows %APPDATA%\cuotiben\config.yaml；macOS ~/Library/Application Support/cuotiben/config.yaml
+// Windows %APPDATA%\cuotiben\config.yaml；macOS ~/Library/Application Support/cuotiben/config.yaml；
+// Linux $XDG_CONFIG_HOME/cuotiben/config.yaml 或 ~/.config/cuotiben/config.yaml
 function configPath() {
   return path.join(app.getPath('appData'), 'cuotiben', 'config.yaml')
 }
@@ -57,7 +70,10 @@ function logPath() {
 function boot() {
   const bin = serverBin()
   if (!fs.existsSync(bin)) {
-    fatal(`未找到后端程序：\n${bin}\n\n请先在项目根目录执行：\nmake build-windows`)
+    const buildHint = process.platform === 'win32'
+      ? 'make build-windows'
+      : `make build-desktop-${process.platform === 'darwin' ? 'mac' : 'linux'}`
+    fatal(`未找到后端程序：\n${bin}\n\n请先在项目根目录执行：\n${buildHint}`)
     return
   }
   server = spawn(bin, ['-child', '-config', configPath()], {
@@ -94,6 +110,14 @@ function boot() {
 
 // ---------- 主窗口 ----------
 function openWindow() {
+  // macOS 需要应用菜单才能使用复制/粘贴/退出等标准快捷键
+  if (process.platform === 'darwin') {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      { role: 'editMenu' },
+      { role: 'windowMenu' },
+    ]))
+  }
   // 回环地址是安全上下文，摄像头可用；仅放行必要权限
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => {
     cb(['media', 'notifications', 'fullscreen', 'pointerLock'].includes(permission))

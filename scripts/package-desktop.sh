@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# 桌面安装包打包脚本：按目标平台/架构先构建匹配的后端二进制，再调用 electron-builder
+# 用法：
+#   scripts/package-desktop.sh mac arm64
+#   scripts/package-desktop.sh mac amd64
+#   scripts/package-desktop.sh win amd64
+#   scripts/package-desktop.sh linux amd64
+# 输出：desktop/release/
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PLATFORM="${1:-}"
+ARCH="${2:-}"
+VERSION="${VERSION:-0.1.0-dev}"
+
+if [ -z "$PLATFORM" ] || [ -z "$ARCH" ]; then
+  echo "用法: $0 <mac|win|linux> <arm64|amd64>" >&2
+  exit 1
+fi
+
+case "$PLATFORM" in
+  mac)   GOOS="darwin" ;;
+  win)   GOOS="windows" ;;
+  linux) GOOS="linux" ;;
+  *) echo "未知平台: $PLATFORM（支持 mac / win / linux）" >&2; exit 1 ;;
+esac
+
+case "$ARCH" in
+  arm64) GOARCH="arm64"; EB_ARCH="arm64" ;;
+  amd64) GOARCH="amd64"; EB_ARCH="x64" ;;
+  *) echo "未知架构: $ARCH（支持 arm64 / amd64）" >&2; exit 1 ;;
+esac
+
+echo "==> 构建前端"
+cd "$ROOT/frontend"
+if [ ! -d node_modules ]; then npm ci --no-audit --no-fund; fi
+npm run build
+
+echo "==> 构建 ${GOOS}/${GOARCH} 后端"
+VERSION="$VERSION" bash "$ROOT/scripts/build-desktop-server.sh" "$GOOS" "$GOARCH"
+
+echo "==> electron-builder ${PLATFORM} ${EB_ARCH}"
+cd "$ROOT/desktop"
+if [ ! -d node_modules ]; then npm ci --no-audit --no-fund; fi
+case "$PLATFORM" in
+  mac)   npx electron-builder --mac --"$EB_ARCH"   --publish never ;;
+  win)   npx electron-builder --win nsis --"$EB_ARCH" --publish never ;;
+  linux) npx electron-builder --linux AppImage deb --"$EB_ARCH" --publish never ;;
+esac
+
+echo "==> 产物："
+ls -lh "$ROOT/desktop/release/" | grep -E 'dmg|zip|exe|AppImage|deb' || true

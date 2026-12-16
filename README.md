@@ -71,6 +71,7 @@ make dev-backend    # go run :18080
 | [09 · Token 商业化方案](docs/09-token-commercial-model.md) | 静态账号分配 vs 号池网关方案设计、对比评估、落地路径 |
 | [10 · 实现评审](docs/10-implementation-review.md) | 交付评审记录 |
 | [11 · 部署与启动指引](docs/11-deployment-guide.md) | 快速启动、开发模式、服务参数、数据目录、停止重启、常见问题 |
+| [12 · 对比分析、借鉴功能计划与 GitHub 流水线](docs/12-github-actions-plan.md) | 与参考项目对比、8 条借鉴功能实施计划、跨平台（mac/win/android）、CI/发布流水线 |
 
 ## 当前状态
 

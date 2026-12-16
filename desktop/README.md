@@ -1,50 +1,66 @@
-# AI错题本 · Windows 桌面版打包指南
+# AI错题本 · 桌面版打包指南（macOS / Windows / Linux）
 
-Electron 壳 + Go 后端。产物为一键安装的 NSIS 安装包，双击桌面「AI错题本」即用。
+Electron 壳 + Go 后端。macOS 产出 DMG/ZIP，Windows 产出 NSIS 安装包，Linux 产出 AppImage/DEB。
 
 ## 目录结构
 
 ```
 desktop/
 ├── main.js              # Electron 主进程（拉起后端、窗口、权限、生命周期）
-├── package.json         # electron-builder 配置
-├── build/icon.ico       # 应用图标（原创绘制，无版权风险）
-├── bin/cuotiben-server.exe  # Go 后端（make build-windows 产出，勿提交）
+├── package.json         # electron-builder 配置（win/mac/linux）
+├── build/icon.ico       # Windows 图标
+├── build/icon.png       # macOS / Linux 图标（原创绘制，无版权风险）
+├── bin/cuotiben-server* # Go 后端（构建脚本产出，勿提交；Windows 带 .exe）
 └── release/             # 打包产物（勿提交）
 ```
 
-## 打包步骤
+## 一键打包（推荐）
 
-### 1. 交叉编译 Windows 后端（任意机器，Mac 即可）
+在项目根目录执行（脚本会先构建前端、按目标架构编译后端、再调用 electron-builder）：
 
 ```bash
-# 项目根目录：构建前端 + 交叉编译后端到 desktop/bin/
-make build-windows VERSION=0.1.0
+bash scripts/package-desktop.sh mac arm64      # macOS arm64 -> desktop/release/AI错题本-*-mac-arm64.dmg
+bash scripts/package-desktop.sh mac amd64      # macOS Intel
+bash scripts/package-desktop.sh win amd64      # Windows x64 NSIS
+bash scripts/package-desktop.sh linux amd64    # Linux x64 AppImage + deb
 ```
 
-### 2. 在 Windows 机器上打安装包
+或通过 npm 脚本：
 
-前置：Windows 10 x64 + [Node.js 20+](https://nodejs.org/)。
-
-```powershell
-# 把整个 cuotiben 目录拷到 Windows 机器（或 git clone）
+```bash
 cd desktop
-npm install          # 首次；国内网络可加 --registry=https://registry.npmmirror.com
-npm run dist         # 产出 release/AI错题本 Setup 0.1.0.exe
+npm run dist:mac        # macOS arm64
+npm run dist:mac:x64    # macOS x64
+npm run dist:win        # Windows x64
+npm run dist:linux      # Linux x64
 ```
 
-### 3. 发布
+> 脚本按目标架构编译**匹配架构**的 Go 后端再打包，避免「arm64 的 dmg 里塞了 x64 后端」的错配（electron-builder 会原样拷贝 `desktop/bin/cuotiben-server`）。
 
-把 `release/AI错题本 Setup 0.1.0.exe` 发给用户即可：
-- 双击安装（无需管理员权限，装到当前用户目录）
-- 桌面出现「AI错题本」图标，双击启动
-- 首次启动生成 `%APPDATA%\cuotiben\config.yaml`，填入 API Key（或启动后在设置页填写）
+## 分步构建
+
+### 1. 编译当前平台后端
+
+```bash
+make build-desktop-mac        # macOS 当前架构 -> desktop/bin/cuotiben-server
+make build-windows            # Windows -> desktop/bin/cuotiben-server.exe
+make build-desktop-linux      # Linux x64 -> desktop/bin/cuotiben-server
+```
+
+### 2. 打安装包
+
+```bash
+cd desktop && npm install
+npx electron-builder --mac --arm64            # macOS arm64
+npx electron-builder --win nsis --x64         # Windows NSIS
+npx electron-builder --linux AppImage deb --x64
+```
 
 ## 运行时行为
 
 | 项 | 说明 |
 |---|---|
-| 数据目录 | `%APPDATA%\cuotiben\`（data.db / images / uploads / logs / config.yaml） |
+| 数据目录 | macOS `~/Library/Application Support/cuotiben/`；Windows `%APPDATA%\cuotiben\`；Linux `~/.config/cuotiben/`（data.db / images / uploads / logs / config.yaml） |
 | 后端端口 | 自动从 18080 选取（`config.yaml` server.port 可指定），只监听 127.0.0.1 |
 | 进程生命周期 | Electron 壳 spawn 后端子进程；关窗/崩溃后端自动退出（stdin 保活双保险），无孤儿进程 |
 | 摄像头 | 回环地址为安全上下文，壳内放行 media 权限，拍照可用 |
@@ -52,15 +68,15 @@ npm run dist         # 产出 release/AI错题本 Setup 0.1.0.exe
 
 ## 常见问题
 
-- **SmartScreen 警告**（未签名应用首次运行）：点「更多信息」→「仍要运行」。后续可购买代码签名证书消除。
-- **双击没反应**：看日志 `%APPDATA%\cuotiben\logs\cuotiben.log`；重复双击会聚焦已开窗口（单实例）。
-- **换 AI 服务商**：编辑 `%APPDATA%\cuotiben\config.yaml` 的 `ai` 段（OpenAI 兼容协议：智谱/DeepSeek/通义/Kimi 均可），改完重启应用。
+- **macOS 首次打开提示"无法验证开发者"**（未签名）：在「系统设置 → 隐私与安全性」点「仍要打开」，或终端 `xattr -dr com.apple.quarantine /Applications/AI错题本.app`。
+- **Windows SmartScreen 警告**（未签名应用首次运行）：点「更多信息」→「仍要运行」。
+- **双击没反应**：看日志 `.../cuotiben/logs/cuotiben.log`；重复双击会聚焦已开窗口（单实例）。
+- **换 AI 服务商**：编辑数据目录的 `config.yaml` 的 `ai` 段（OpenAI 兼容协议：智谱/DeepSeek/通义/Kimi 均可），改完重启应用。
 
-## 开发调试（macOS 也可跑壳）
+## 开发调试（在 macOS 上跑壳）
 
 ```bash
-make build-windows                          # Windows 后端
-cp backend/dist/cuotiben-darwin-arm64 desktop/bin/cuotiben-server  # Mac 后端（本地验证）
+make build-desktop-mac        # 生成 desktop/bin/cuotiben-server
 cd desktop && npm install && npm start
 ```
 

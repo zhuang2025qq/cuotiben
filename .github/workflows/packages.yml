@@ -1,0 +1,127 @@
+name: Packages
+
+# 桌面端安装包（Electron 壳 + 内置 Go 后端）：
+#   Windows NSIS、macOS DMG/ZIP（arm64 + x64）、Linux AppImage/DEB
+# 每个平台在其原生 Runner 上构建：前端（Vite）→ Go 后端编译 → electron-builder 打包。
+# 产物先作为 workflow artifact 上传；tag 推送时再汇总到 GitHub Release。
+# 打包统一走 scripts/package-desktop.sh（按目标架构构建匹配的后端再打包，避免多架构二进制错配）。
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            platform: win
+            arch: amd64
+          - name: macos-arm64
+            os: macos-latest
+            platform: mac
+            arch: arm64
+          - name: macos-x64
+            os: macos-13
+            platform: mac
+            arch: amd64
+          - name: linux-x64
+            os: ubuntu-24.04
+            platform: linux
+            arch: amd64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: |
+            frontend/package-lock.json
+            desktop/package-lock.json
+
+      - name: 解析版本号
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.1.0-dev" >> "$GITHUB_ENV"
+          fi
+
+      - name: 打包桌面安装包
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+        run: bash scripts/package-desktop.sh ${{ matrix.platform }} ${{ matrix.arch }}
+
+      - name: 列出产物
+        shell: bash
+        run: ls -lh desktop/release/ || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.zip
+            desktop/release/*.AppImage
+            desktop/release/*.deb
+          if-no-files-found: warn
+
+  release-assets:
+    name: 上传桌面安装包到 Release
+    needs: desktop
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: desktop-*
+          merge-multiple: true
+
+      - name: 列出文件
+        run: ls -lh dist
+
+      - name: 上传到 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: false
+          files: dist/*
+
+  android:
+    name: Android (占位)
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 说明
+        run: |
+          echo "Android 壳工程尚未创建（见 docs/12-github-actions-plan.md 的 S4 阶段），该 Job 目前为占位。"
