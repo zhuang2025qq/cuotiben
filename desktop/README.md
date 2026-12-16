@@ -19,7 +19,7 @@ desktop/
 在项目根目录执行（脚本会先构建前端、按目标架构编译后端、再调用 electron-builder）：
 
 ```bash
-bash scripts/package-desktop.sh mac arm64      # macOS arm64 -> desktop/release/AI错题本-*-mac-arm64.dmg
+bash scripts/package-desktop.sh mac arm64      # macOS arm64 -> desktop/release/AI-Cuotiben-*-mac-arm64.dmg
 bash scripts/package-desktop.sh mac amd64      # macOS Intel
 bash scripts/package-desktop.sh win amd64      # Windows x64 NSIS
 bash scripts/package-desktop.sh linux amd64    # Linux x64 AppImage + deb

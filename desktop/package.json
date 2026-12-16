@@ -19,7 +19,7 @@
   "build": {
     "appId": "cn.cuotiben.app",
     "productName": "AI错题本",
-    "artifactName": "AI错题本-${version}-${os}-${arch}.${ext}",
+    "artifactName": "AI-Cuotiben-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -72,7 +72,7 @@
       }
     },
     "dmg": {
-      "artifactName": "AI错题本-${version}-mac-${arch}.${ext}"
+      "artifactName": "AI-Cuotiben-${version}-mac-${arch}.${ext}"
     },
     "linux": {
       "category": "Education",
@@ -84,7 +84,7 @@
         "AppImage",
         "deb"
       ],
-      "artifactName": "AI错题本-${version}-linux-${arch}.${ext}",
+      "artifactName": "AI-Cuotiben-${version}-linux-${arch}.${ext}",
       "maintainer": "cuotiben <cuotiben@users.noreply.github.com>"
     },
     "deb": {

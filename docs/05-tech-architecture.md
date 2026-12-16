@@ -316,7 +316,7 @@ AI错题本.exe (NSIS 安装)
 - 数据目录：`%APPDATA%\cuotiben\`（data.db / images / logs / config.yaml），卸载不删；
 - child 模式跳过单实例锁（桌面壳负责）；
 - 跨平台统一打包：`scripts/package-desktop.sh <mac|win|linux> <arm64|amd64>` 会先按目标架构编译后端，再调用 electron-builder 生成对应安装包（避免多架构二进制错配）；
-  - macOS：`scripts/package-desktop.sh mac arm64` → `desktop/release/AI错题本-*-mac-arm64.dmg`
+  - macOS：`scripts/package-desktop.sh mac arm64` → `desktop/release/AI-Cuotiben-*-mac-arm64.dmg`
   - Windows：`scripts/package-desktop.sh win amd64` → NSIS 安装包
   - Linux：`scripts/package-desktop.sh linux amd64` → AppImage + deb
 - 后端二进制定位：打包后 `resources/cuotiben-server`（Windows 为 `cuotiben-server.exe`），由 `desktop/main.js` 的 `serverBin()` 按平台查找；

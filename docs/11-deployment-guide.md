@@ -103,7 +103,7 @@ make build-desktop-linux  # Linux 桌面版后端 -> desktop/bin/cuotiben-server
 前端 + 后端 + electron-builder 一键打包（按目标架构编译匹配的后端，避免架构错配）：
 
 ```bash
-scripts/package-desktop.sh mac arm64     # macOS arm64 -> desktop/release/AI错题本-*-mac-arm64.dmg
+scripts/package-desktop.sh mac arm64     # macOS arm64 -> desktop/release/AI-Cuotiben-*-mac-arm64.dmg
 scripts/package-desktop.sh mac amd64     # macOS x64
 scripts/package-desktop.sh win amd64     # Windows NSIS
 scripts/package-desktop.sh linux amd64   # Linux AppImage + deb

@@ -65,7 +65,7 @@ Docker/NAS 多形态、TTS、GeoGebra 演示、SVG 动画讲解、多用户/共�
 - `desktop/main.js`：`serverBin()` 支持跨平台与按架构查找；macOS 增加应用菜单；
 - `mk` 目标：`make build-desktop-mac`；通过 `scripts/package-desktop.sh mac arm64|amd64` 一键打包；
 - 未签名用 `identity: null`（electron-builder 25 的正确写法），首次打开需在「系统设置 → 隐私与安全性」放行；
-- 验证：本机 `scripts/package-desktop.sh mac arm64` 产出 `AI错题本-0.1.0-dev-mac-arm64.dmg`（~105MB），打包内后端 `-child` 协议、`/api/v1/health`、Electron 壳加载页面均已实测通过。
+- 验证：本机 `scripts/package-desktop.sh mac arm64` 产出 `AI-Cuotiben-0.1.0-dev-mac-arm64.dmg`（~105MB），打包内后端 `-child` 协议、`/api/v1/health`、Electron 壳加载页面均已实测通过。
 
 ### 3.2 Windows（已有，本次补便携版可选）
 
