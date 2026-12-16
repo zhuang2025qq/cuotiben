@@ -33,7 +33,7 @@ jobs:
             platform: mac
             arch: arm64
           - name: macos-x64
-            os: macos-13
+            os: macos-15-intel
             platform: mac
             arch: amd64
           - name: linux-x64
@@ -93,17 +93,10 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          echo "::error::go=$(go version 2>&1) GOPROXY=$(go env GOPROXY) GOFLAGS=$(go env GOFLAGS) GOTOOLCHAIN=$(go env GOTOOLCHAIN)"
-          echo "::error::node=$(node -v 2>&1) npm=$(npm -v 2>&1)"
           if [ -f package.log ]; then
-            echo "== 错误相关行 =="
-            grep -nE 'error|Error|fatal|cannot|timeout|refused|no such|verifying|unrecognized|403|404|500|exit|go: ' package.log | tail -n 40 | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
-            echo "== 最后 25 行 =="
-            tail -n 25 package.log | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
+            echo "::error::TAIL: $(tail -n 15 package.log | tr '\n' ' ' | tr '\r' ' ')"
+          else
+            echo "::error::package.log missing"
           fi
 
       - name: 列出产物
