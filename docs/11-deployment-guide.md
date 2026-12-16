@@ -92,13 +92,13 @@ lsof -ti:18080 | xargs kill; make run
 ## 7. 其它平台构建
 
 ```bash
-make cross                # 交叉编译 macOS(arm64/amd64) / Linux / Windows 四平台产物到 dist/
+make cross                # 交叉编译 macOS(arm64/amd64) / Linux / Windows 四平台产物到 dist/（本地全量）
 make build-windows        # Windows 桌面版后端 -> desktop/bin/cuotiben-server.exe
 make build-desktop-mac    # macOS 桌面版后端 -> desktop/bin/cuotiben-server（当前架构）
 make build-desktop-linux  # Linux 桌面版后端 -> desktop/bin/cuotiben-server（x64）
 ```
 
-### 桌面安装包（Electron 壳，macOS / Windows / Linux）
+### 桌面安装包（Electron 壳，macOS / Windows）
 
 前端 + 后端 + electron-builder 一键打包（按目标架构编译匹配的后端，避免架构错配）：
 
@@ -106,7 +106,7 @@ make build-desktop-linux  # Linux 桌面版后端 -> desktop/bin/cuotiben-server
 scripts/package-desktop.sh mac arm64     # macOS arm64 -> desktop/release/AI-Cuotiben-*-mac-arm64.dmg
 scripts/package-desktop.sh mac amd64     # macOS x64
 scripts/package-desktop.sh win amd64     # Windows NSIS
-scripts/package-desktop.sh linux amd64   # Linux AppImage + deb
+scripts/package-desktop.sh linux amd64   # Linux AppImage + deb（不纳入 Release，仅本地可选）
 ```
 
 ### GitHub Actions 流水线
@@ -114,8 +114,8 @@ scripts/package-desktop.sh linux amd64   # Linux AppImage + deb
 | 触发 | 工作流 | 产物 |
 | --- | --- | --- |
 | PR / push main | `ci.yml` | gofmt/vet/test + 前端 typecheck/build 门禁 |
-| push tag `v*` | `release.yml` | 三平台裸二进制 → GitHub Release |
-| push tag `v*` / 手动 | `packages.yml` | 桌面安装包矩阵（Win/mac arm64+x64/Linux）→ artifact → Release |
+| push tag `v*` | `release.yml` | macOS arm64/amd64 + Windows 裸二进制 → GitHub Release |
+| push tag `v*` / 手动 | `packages.yml` | 桌面安装包矩阵（Win / macOS arm64+x64）→ artifact → Release |
 | PR / push / 每周 | `codeql.yml` | 安全扫描 |
 | 每周 | `dependabot.yml` | 依赖更新 PR |
 

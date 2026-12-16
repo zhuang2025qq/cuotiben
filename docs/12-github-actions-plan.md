@@ -72,10 +72,10 @@ Docker/NAS 多形态、TTS、GeoGebra 演示、SVG 动画讲解、多用户/共�
 - 现有 NSIS 一键安装继续可用；`packages.yml` 已加入 Windows 矩阵。
 - 未签名会有 SmartScreen 警告；后续可选接入 SignPath 免费开源签名。
 
-### 3.3 Linux（本次新增）
+### 3.3 Linux（暂不发布安装包）
 
-- `desktop/package.json` 增加 `linux` 目标（AppImage + deb）；
-- `make build-desktop-linux` + `scripts/package-desktop.sh linux amd64`。
+- 需求确认：Linux 桌面安装包（AppImage/deb）与 linux 裸二进制**不纳入 GitHub Release**，已从 `packages.yml` / `release.yml` 的发布矩阵移除；
+- `desktop/package.json` 的 `linux` 目标与 `scripts/package-desktop.sh linux amd64` 仍保留，需要时可本地打 Linux 包。
 
 ### 3.4 Android（S4 阶段，待做）
 
@@ -106,8 +106,8 @@ APK:
 | 文件 | 作用 |
 | --- | --- |
 | `.github/workflows/ci.yml` | PR/push 门禁：gofmt 检查 + go vet + go test；前端 typecheck + build；桌面 main.js 语法与 electron-builder 配置校验 |
-| `.github/workflows/release.yml` | tag `v*` 触发：三平台裸二进制构建（darwin arm64/amd64、linux amd64、windows amd64）→ 汇总到 GitHub Release |
-| `.github/workflows/packages.yml` | tag `v*` 或手动触发：桌面安装包矩阵（Windows NSIS / macOS arm64+x64 / Linux AppImage+deb）→ 产物 artifact → tag 时汇总上传 Release；Android 占位 job |
+| `.github/workflows/release.yml` | tag `v*` 触发：裸二进制构建（darwin arm64/amd64、windows amd64；Linux 不发布）→ 汇总到 GitHub Release |
+| `.github/workflows/packages.yml` | tag `v*` 或手动触发：桌面安装包矩阵（Windows NSIS / macOS arm64+x64；Linux 不发布）→ 产物 artifact → tag 时汇总上传 Release；Android 占位 job |
 | `.github/workflows/codeql.yml` | CodeQL 安全扫描（go + javascript-typescript） |
 | `.github/dependabot.yml` | 每周依赖更新（backend gomod、frontend npm、desktop npm、github-actions） |
 
@@ -140,6 +140,6 @@ git tag v0.1.0 && git push origin v0.1.0
 ## 6. 相关文件索引
 
 - 打包脚本：`scripts/build-desktop-server.sh`、`scripts/package-desktop.sh`
-- 构建入口：`Makefile`（`build-desktop-mac` / `build-desktop-linux` / `build-windows`）
+- 构建入口：`Makefile`（`build-desktop-mac` / `build-windows`；`build-desktop-linux` 仅本地使用）
 - 桌面配置：`desktop/main.js`、`desktop/package.json`
 - 参考项目：`/Users/shanrong/wrong-notebook`（`packaging/` + `.github/workflows/`）

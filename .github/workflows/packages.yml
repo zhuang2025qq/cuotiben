@@ -1,10 +1,11 @@
 name: Packages
 
 # 桌面端安装包（Electron 壳 + 内置 Go 后端）：
-#   Windows NSIS、macOS DMG/ZIP（arm64 + x64）、Linux AppImage/DEB
+#   Windows NSIS、macOS DMG/ZIP（arm64 + x64）
 # 每个平台在其原生 Runner 上构建：前端（Vite）→ Go 后端编译 → electron-builder 打包。
 # 产物先作为 workflow artifact 上传；tag 推送时再汇总到 GitHub Release。
 # 打包统一走 scripts/package-desktop.sh（按目标架构构建匹配的后端再打包，避免多架构二进制错配）。
+# Linux 桌面安装包暂不发布（不纳入矩阵）。
 
 on:
   push:
@@ -35,10 +36,6 @@ jobs:
           - name: macos-x64
             os: macos-15-intel
             platform: mac
-            arch: amd64
-          - name: linux-x64
-            os: ubuntu-24.04
-            platform: linux
             arch: amd64
     steps:
       - uses: actions/checkout@v4
@@ -108,8 +105,6 @@ jobs:
             desktop/release/*.exe
             desktop/release/*.dmg
             desktop/release/*.zip
-            desktop/release/*.AppImage
-            desktop/release/*.deb
           if-no-files-found: warn
 
   release-assets:
@@ -129,11 +124,12 @@ jobs:
       - name: 列出文件
         run: ls -lh dist
 
-      - name: 清理旧的被替换过文件名的附件（AI.- 开头）
+      - name: 清理旧附件（中文被替换名 AI.* 及已下线的 Linux 安装包）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ids=$(gh api "repos/${{ github.repository }}/releases/tags/${{ github.ref_name }}/assets" --paginate -q '.[] | select(.name | startswith("AI.")) | .id' 2>/dev/null || true)
+          ids=$(gh api "repos/${{ github.repository }}/releases/tags/${{ github.ref_name }}/assets" --paginate \
+            -q '.[] | select((.name | startswith("AI.")) or (.name | contains("-linux-"))) | .id' 2>/dev/null || true)
           for id in $ids; do
             echo "deleting asset $id"
             gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id" || true

@@ -1,6 +1,6 @@
-# AI错题本 · 桌面版打包指南（macOS / Windows / Linux）
+# AI错题本 · 桌面版打包指南（macOS / Windows）
 
-Electron 壳 + Go 后端。macOS 产出 DMG/ZIP，Windows 产出 NSIS 安装包，Linux 产出 AppImage/DEB。
+Electron 壳 + Go 后端。macOS 产出 DMG/ZIP，Windows 产出 NSIS 安装包。（Linux 目标保留为本地可选，不纳入 GitHub Release 发布矩阵。）
 
 ## 目录结构
 
@@ -22,7 +22,7 @@ desktop/
 bash scripts/package-desktop.sh mac arm64      # macOS arm64 -> desktop/release/AI-Cuotiben-*-mac-arm64.dmg
 bash scripts/package-desktop.sh mac amd64      # macOS Intel
 bash scripts/package-desktop.sh win amd64      # Windows x64 NSIS
-bash scripts/package-desktop.sh linux amd64    # Linux x64 AppImage + deb
+bash scripts/package-desktop.sh linux amd64    # Linux x64 AppImage + deb（本地可选，不发布）
 ```
 
 或通过 npm 脚本：
@@ -32,7 +32,7 @@ cd desktop
 npm run dist:mac        # macOS arm64
 npm run dist:mac:x64    # macOS x64
 npm run dist:win        # Windows x64
-npm run dist:linux      # Linux x64
+npm run dist:linux      # Linux x64（本地可选）
 ```
 
 > 脚本按目标架构编译**匹配架构**的 Go 后端再打包，避免「arm64 的 dmg 里塞了 x64 后端」的错配（electron-builder 会原样拷贝 `desktop/bin/cuotiben-server`）。

@@ -21,8 +21,6 @@ jobs:
             goarch: arm64
           - goos: darwin
             goarch: amd64
-          - goos: linux
-            goarch: amd64
           - goos: windows
             goarch: amd64
     steps:
@@ -92,6 +90,17 @@ jobs:
 
       - name: List artifacts
         run: ls -lh dist
+
+      - name: 清理已下线的 Linux 二进制附件
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ids=$(gh api "repos/${{ github.repository }}/releases/tags/${{ github.ref_name }}/assets" --paginate \
+            -q '.[] | select(.name | startswith("cuotiben-linux-")) | .id' 2>/dev/null || true)
+          for id in $ids; do
+            echo "deleting asset $id"
+            gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id" || true
+          done
 
       - name: Create / update release
         uses: softprops/action-gh-release@v2
