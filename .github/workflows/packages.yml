@@ -67,12 +67,24 @@ jobs:
             echo "VERSION=0.1.0-dev" >> "$GITHUB_ENV"
           fi
 
+      - name: 缓存 Electron 与 electron-builder 下载
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-${{ matrix.name }}-${{ hashFiles('desktop/package-lock.json') }}
+          restore-keys: |
+            electron-${{ matrix.name }}-
+
       - name: 打包桌面安装包
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
-          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
         run: bash scripts/package-desktop.sh ${{ matrix.platform }} ${{ matrix.arch }}
 
       - name: 列出产物
