@@ -129,6 +129,16 @@ jobs:
       - name: 列出文件
         run: ls -lh dist
 
+      - name: 清理旧的被替换过文件名的附件（AI.- 开头）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ids=$(gh api "repos/${{ github.repository }}/releases/tags/${{ github.ref_name }}/assets" --paginate -q '.[] | select(.name | startswith("AI.")) | .id' 2>/dev/null || true)
+          for id in $ids; do
+            echo "deleting asset $id"
+            gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id" || true
+          done
+
       - name: 上传到 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
