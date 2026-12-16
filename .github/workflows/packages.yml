@@ -83,8 +83,6 @@ jobs:
 
       - name: 打包桌面安装包
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
           bash scripts/package-desktop.sh ${{ matrix.platform }} ${{ matrix.arch }} 2>&1 | tee package.log
