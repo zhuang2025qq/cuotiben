@@ -122,14 +122,6 @@ function openWindow() {
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => {
     cb(['media', 'notifications', 'fullscreen', 'pointerLock'].includes(permission))
   })
-  // 外部链接走系统默认浏览器，站内新窗口照常
-  session.defaultSession.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url) && !url.startsWith('http://127.0.0.1')) {
-      shell.openExternal(url)
-      return { action: 'deny' }
-    }
-    return { action: 'allow' }
-  })
 
   win = new BrowserWindow({
     width: 1280,
@@ -141,6 +133,14 @@ function openWindow() {
     autoHideMenuBar: true,
     show: false,
     backgroundColor: '#f5f7fa',
+  })
+  // 外部链接走系统默认浏览器，站内新窗口照常（setWindowOpenHandler 属于 webContents）
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url) && !url.startsWith('http://127.0.0.1')) {
+      shell.openExternal(url)
+      return { action: 'deny' }
+    }
+    return { action: 'allow' }
   })
   win.loadURL(serverUrl)
   win.once('ready-to-show', () => win.show())
