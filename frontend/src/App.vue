@@ -8,6 +8,7 @@ const active = computed(() => {
   if (route.path === '/') return '/'
   if (route.path.startsWith('/questions')) return '/questions'
   if (route.path.startsWith('/diagnose')) return '/diagnose'
+  if (route.path.startsWith('/review')) return '/review'
   if (route.path.startsWith('/teacher')) return '/teacher'
   if (route.path.startsWith('/kg')) return '/kg'
   if (route.path.startsWith('/training')) return '/training/history'
@@ -28,6 +29,7 @@ const active = computed(() => {
         <RouterLink to="/" class="nav-link" :class="{ active: active === '/' }">📝 录入</RouterLink>
         <RouterLink to="/questions" class="nav-link" :class="{ active: active === '/questions' }">📚 错题本</RouterLink>
         <RouterLink to="/diagnose" class="nav-link" :class="{ active: active === '/diagnose' }">🔍 知识诊断</RouterLink>
+        <RouterLink to="/review" class="nav-link" :class="{ active: active === '/review' }">🔁 复习</RouterLink>
         <RouterLink to="/teacher" class="nav-link" :class="{ active: active === '/teacher' }">🦉 问老师</RouterLink>
         <RouterLink to="/kg" class="nav-link" :class="{ active: active === '/kg' }">🗺️ 知识图谱</RouterLink>
         <RouterLink to="/training/history" class="nav-link" :class="{ active: active === '/training/history' }">✏️ 训练记录</RouterLink>

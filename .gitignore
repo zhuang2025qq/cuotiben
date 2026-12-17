@@ -16,8 +16,8 @@ desktop/bin/
 desktop/release/
 desktop/dist/
 
-# 交叉编译产物
-dist/
+# 交叉编译产物（仅仓库根 dist/；web/dist 是内嵌前端产物需跟踪）
+/dist/
 
 # 本地开发工具缓存
 .omx/

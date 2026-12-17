@@ -127,13 +127,60 @@ git tag v0.1.0 && git push origin v0.1.0
 
 ---
 
-## 5. 后续待办（供跟进）
+## 5. 后续推进计划
 
-- [ ] **S4 Android 壳**：见 §3.4
-- [ ] **S5 借鉴功能第一梯队**：复习闭环（#1）、组卷打印（#2）优先
-- [ ] 桌面签名：Windows SignPath / macOS Developer ID（可选，后续）
-- [ ] `ci.yml` 的 `desktop-config` job 目前仅做静态校验，可扩展为真实打包冒烟
-- [ ] 补前端测试（vitest）与更多后端测试，提升 CI 置信度
+> 状态标记：`✅ 已完成` / `🔵 进行中` / `⬜ 待开始` / `⏸ 暂缓`
+
+### 5.1 阶段路线（按依赖与收益排序）
+
+| 阶段 | 目标 | 交付物 | 预估 | 状态 |
+| --- | --- | --- | --- | --- |
+| **S4** | Android 单机版壳 | `android/` Gradle 工程 + WebView 壳 + 内嵌 Go 二进制；CI `android` job 产出 APK | 3–5 天 | ⬜ |
+| **S5-1** | 复习闭环（SRS） | `review_schedule` 表 + 调度接口 + 「今日复习」页 | 2–3 天 | ⬜ |
+| **S5-2** | 错题组卷与打印 | 组卷接口 + 打印模板（HTML/PDF）+ 结果回填 | 2–3 天 | ⬜ |
+| **S5-3** | 导入前人工确认对齐 | 核对 upload 流程 + 候选知识点编辑 | 0.5–1 天 | ⬜ |
+| **S5-4** | 多题录入 / 自动分题 | 本地分题规则 + AI 兜底 + 接口扩展 | 1–2 天 | ⬜ |
+| **S5-5** | 图片裁剪增强 | 一次多张、旋转 90°、拼接 | 1 天 | ⬜ |
+| **S5-6** | 外部知识点体系导入 | cn-math-taxonomy 全量导入，多体系共存 | 2–3 天 | ⬜ |
+| **S5-7** | 首次使用引导 | 首次配置 AI Key 引导 | 0.5–1 天 | ⬜ |
+| **S6** | 桌面签名（可选） | Windows SignPath / macOS Developer ID | 2 天 | ⏸ |
+| **S7** | 工程加固 | 真实打包冒烟 + 前端 vitest + 后端测试补齐 | 2–3 天 | ⬜ |
+
+> 安全基线（CodeQL + dependabot）与 CI/发布流水线已完成，归入 S2，见 §4。
+
+### 5.2 S4 · Android 壳 — 任务清单
+
+- [ ] 新增 `-data-dir` 启动参数，允许显式指定数据目录（绕开 `os.UserConfigDir()`）
+- [ ] `backend/internal/platform` 支持数据目录注入
+- [ ] 新建 `android/` Gradle 工程（minSdk 26，targetSdk 35）
+- [ ] Go 二进制交叉编译为 `libcuotiben.so`（`GOOS=android GOARCH=arm64`）
+- [ ] WebView 壳：启动本地服务、加载 `http://127.0.0.1:<port>`、`onShowFileChooser`、`DownloadListener`、相机权限、前台 Service 保活
+- [ ] `.github/workflows/packages.yml` 的 `android` job 接入构建（替换占位）
+- [ ] 真机冒烟：安装、启动、拍照录入、AI 调用、退出
+
+**验收**：APK 可在 Android 8.0+（arm64）安装运行，拍照识别、错题列表、健康检查 `ok`，卸载自动清理数据目录。
+
+### 5.3 S5 · 借鉴功能第一梯队 — 验收标准
+
+| 条目 | 验收标准 |
+| --- | --- |
+| 复习闭环 SRS | 按 1/2/4/7/15/30 天间隔调度；「今日复习」列出到期题；做对进下一轮、做错从头开始；掌握状态随作答更新 |
+| 组卷与打印 | 按错题/知识点组卷、可选题数与分值；打印 HTML/PDF；录入结果回写原题作答历史 |
+| 导入前人工确认 | AI 识别结果先落草稿，校对页可改题干/知识点，确认后才入库；可关闭 |
+| 多题录入 | 一张图多题可拆分；无题号时可选 AI 分题；失败可单独重试 |
+| 图片裁剪增强 | 一次可选多张连续录入；支持旋转 90° 与多段拼接 |
+
+### 5.4 依赖与风险
+
+- **S4 Android**：依赖 NDK 交叉编译工具链（CI Runner 自带）与 `-data-dir` 参数；风险点在于执行权限（`nativeLibraryDir` 下的 `.so` 需可执行）与 WebView 媒体权限。
+- **S5 功能**：依赖现有训练判分与训练记录（已具备）；组卷打印依赖前端打印 CSS，需避免与现有 KaTeX 渲染冲突。
+- **S6 签名**：需外部账号与证书管理（Windows SignPath 免费开源可先试点），不阻塞前序阶段。
+
+### 5.5 GitHub 侧配置待办（需仓库 Settings 操作）
+
+- [ ] 仓库 Settings → Actions → Workflow permissions 确认允许读取（默认只读，写权限由各 job 单独声明，已满足）
+- [ ] 如需桌面签名：配置外置 secrets（SignPath / Apple Developer ID），不要写进仓库
+- [ ] 限制 Dependabot 噪声（可选）：对 major 升级设置 `ignore` 或降低 `open-pull-requests-limit`
 
 ---
 

@@ -182,11 +182,11 @@ func CreateQuestion(db *sql.DB, in QuestionInput) (*QuestionDetail, error) {
 
 	_, err := db.Exec(`INSERT INTO wrong_questions
 		(id, subject, grade, question_type, stem, options, student_answer, correct_answer, solution,
-		 difficulty, source, original_image_path, status, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		 difficulty, source, original_image_path, status, created_at, updated_at, review_due_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, in.Subject, in.Grade, in.QuestionType, in.Stem, string(optionsJSON),
 		in.StudentAnswer, in.CorrectAnswer, in.Solution,
-		in.Difficulty, in.Source, imagePath, StatusConfirmed, now, now)
+		in.Difficulty, in.Source, imagePath, StatusConfirmed, now, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("写入错题失败: %w", err)
 	}

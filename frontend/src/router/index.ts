@@ -7,6 +7,7 @@ const router = createRouter({
     { path: '/questions', name: 'questions', component: () => import('../views/QuestionsView.vue') },
     { path: '/questions/:id', name: 'question-detail', component: () => import('../views/QuestionDetailView.vue') },
     { path: '/diagnose', name: 'diagnose', component: () => import('../views/DiagnoseView.vue') },
+    { path: '/review', name: 'review', component: () => import('../views/ReviewView.vue') },
     { path: '/teacher', name: 'teacher', component: () => import('../views/TeacherView.vue') },
     { path: '/kg', name: 'kg-map', component: () => import('../views/KGMapView.vue') },
     // 薄弱看板暂时下线：旧链接/跳转统一重定向到错题本
