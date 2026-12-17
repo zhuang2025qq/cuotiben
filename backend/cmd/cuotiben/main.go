@@ -223,6 +223,7 @@ func main() {
 	api.RegisterKG(r, kgSvc, importer)
 	api.RegisterTraining(r, db, q)
 	api.RegisterReview(r, db)
+	api.RegisterPaper(r, db)
 	api.RegisterDiagnose(r, db, kgSvc, aiMgr, logger)
 	api.RegisterTeacher(r, db, kgSvc, aiMgr, logger)
 	api.RegisterFrontend(r)

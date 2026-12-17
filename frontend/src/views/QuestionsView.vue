@@ -13,6 +13,7 @@ import {
 } from '../api/questions'
 import LatexText from '../components/LatexText.vue'
 import Mascot from '../components/Mascot.vue'
+import { createPaper } from '../api/paper'
 
 const route = useRoute()
 const router = useRouter()
@@ -73,6 +74,44 @@ async function remove(row: QuestionItem): Promise<void> {
   load()
 }
 
+// 勾选错题组成试卷
+const selectedRows = ref<QuestionItem[]>([])
+const paperLoading = ref(false)
+
+function onSelectionChange(rows: QuestionItem[]): void {
+  selectedRows.value = rows
+}
+
+/** 点击行进入详情；点击勾选框或操作按钮不跳转 */
+function onRowClick(row: QuestionItem, e: Event): void {
+  const el = e.target as HTMLElement | null
+  if (el && (el.closest('.el-checkbox') || el.closest('.el-button'))) return
+  router.push(`/questions/${row.id}`)
+}
+
+async function makePaper(): Promise<void> {
+  if (selectedRows.value.length === 0) {
+    ElMessage.warning('请先勾选要组卷的错题')
+    return
+  }
+  if (paperLoading.value) return
+  paperLoading.value = true
+  try {
+    const p = await createPaper({
+      title: '错题练习卷',
+      subject: selectedRows.value[0].subject,
+      grade: selectedRows.value[0].grade,
+      question_ids: selectedRows.value.map((r) => r.id),
+    })
+    ElMessage.success(`已组卷：共 ${p.items.length} 题`)
+    router.push(`/papers/${p.id}`)
+  } catch (e) {
+    ElMessage.error('组卷失败: ' + (e as Error).message)
+  } finally {
+    paperLoading.value = false
+  }
+}
+
 onMounted(() => {
   const q = route.query.topic_id as string | undefined
   if (q) topicFilter.value = q
@@ -107,6 +146,9 @@ onMounted(() => {
       <el-select v-model="filters.status" placeholder="状态" clearable style="width: 120px" @change="search">
         <el-option v-for="(name, code) in STATUSES" :key="code" :label="name" :value="code" />
       </el-select>
+      <el-button type="primary" plain :loading="paperLoading" :disabled="selectedRows.length === 0" @click="makePaper">
+        🖨️ 组卷（{{ selectedRows.length }}）
+      </el-button>
     </div>
 
     <div v-if="topicFilter" class="topic-filter-bar">
@@ -115,7 +157,14 @@ onMounted(() => {
       </el-tag>
     </div>
 
-    <el-table :data="items" v-loading="loading" class="table" @row-click="(row: QuestionItem) => router.push(`/questions/${row.id}`)">
+    <el-table
+      :data="items"
+      v-loading="loading"
+      class="table"
+      @selection-change="onSelectionChange"
+      @row-click="(row: QuestionItem, _col: unknown, e: Event) => onRowClick(row, e)"
+    >
+      <el-table-column type="selection" width="44" />
       <el-table-column label="题干" min-width="320">
         <template #default="{ row }">
           <div class="stem-cell"><LatexText :text="row.stem" /></div>
