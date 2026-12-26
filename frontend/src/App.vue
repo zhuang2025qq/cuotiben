@@ -14,6 +14,7 @@ const active = computed(() => {
   if (route.path.startsWith('/kg')) return '/kg'
   if (route.path.startsWith('/training')) return '/training/history'
   if (route.path.startsWith('/usage')) return '/usage'
+  if (route.path.startsWith('/ima')) return '/ima'
   if (route.path.startsWith('/settings')) return '/settings'
   return route.path
 })
@@ -36,6 +37,7 @@ const active = computed(() => {
         <RouterLink to="/kg" class="nav-link" :class="{ active: active === '/kg' }">🗺️ 知识图谱</RouterLink>
         <RouterLink to="/training/history" class="nav-link" :class="{ active: active === '/training/history' }">✏️ 训练记录</RouterLink>
         <RouterLink to="/usage" class="nav-link" :class="{ active: active === '/usage' }">📊 AI 用量</RouterLink>
+        <RouterLink to="/ima" class="nav-link" :class="{ active: active === '/ima' }">☁️ 云资料库</RouterLink>
         <RouterLink to="/settings" class="nav-link" :class="{ active: active === '/settings' }">⚙️ 设置</RouterLink>
       </nav>
     </header>

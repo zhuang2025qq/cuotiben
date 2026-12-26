@@ -62,11 +62,12 @@ type ChatMessage struct {
 
 // TeacherChatRequest 数学老师答疑请求。
 type TeacherChatRequest struct {
-	Subject string        // 学科
-	Grade   int           // 年级（课纲限制依据）
-	History []ChatMessage // 历史消息（旧→新，调用方已裁剪）
-	Context string        // 求助背景（错题/知识点上下文），可为空
-	Profile string        // 学生过往学习画像（跨会话，可为空）
+	Subject   string        // 学科
+	Grade     int           // 年级（课纲限制依据）
+	History   []ChatMessage // 历史消息（旧→新，调用方已裁剪）
+	Context   string        // 求助背景（错题/知识点上下文），可为空
+	Profile   string        // 学生过往学习画像（跨会话，可为空）
+	Reference string        // 云资料库参考资料片段（来自 IMA 资料库，可为空）
 }
 
 // TeacherChatResult 答疑回复。
@@ -121,6 +122,7 @@ type DiagnoseRequest struct {
 	Solution      string
 	Topics        []TopicContext // 关联知识点上下文
 	Profile       string         // 学生过往学习画像（跨会话，可为空）
+	Reference     string         // 云资料库参考资料片段（来自 IMA 资料库，可为空）
 }
 
 // DiagnoseResult 错因分析结果（A2 提示词输出）。

@@ -66,18 +66,15 @@ func (m *Manager) UpdateCloudConfig(cfg CloudConfig) error {
 	if err != nil {
 		return err
 	}
-	fc, err := config.LoadFileConfig(m.cfgPath)
-	if err != nil {
-		return err
-	}
-	fc.AI = config.AISection{
-		BaseURL:    cfg.BaseURL,
-		APIKey:     cfg.APIKey,
-		Model:      cfg.Model,
-		TimeoutSec: cfg.TimeoutSec,
-		MaxRetries: cfg.MaxRetries,
-	}
-	if err := config.SaveFileConfig(m.cfgPath, fc); err != nil {
+	if err := config.UpdateFileConfig(m.cfgPath, func(fc *config.FileConfig) {
+		fc.AI = config.AISection{
+			BaseURL:    cfg.BaseURL,
+			APIKey:     cfg.APIKey,
+			Model:      cfg.Model,
+			TimeoutSec: cfg.TimeoutSec,
+			MaxRetries: cfg.MaxRetries,
+		}
+	}); err != nil {
 		return err
 	}
 	m.mu.Lock()

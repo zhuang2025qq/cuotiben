@@ -218,6 +218,7 @@ func main() {
 	api.RegisterQuestions(r, db, q, kgSvc)
 	api.RegisterTasks(r, q)
 	api.RegisterAIConfig(r, aiMgr)
+	api.RegisterIMA(r, db, cfgFile)
 	api.RegisterUsage(r, db)
 	api.RegisterImages(r)
 	api.RegisterKG(r, kgSvc, importer)

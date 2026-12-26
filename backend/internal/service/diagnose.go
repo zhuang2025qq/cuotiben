@@ -93,6 +93,8 @@ func NewDiagnoseHandler(mgr *ai.Manager, db *sql.DB, kgSvc *kg.Service, logger *
 		} else {
 			profile = p
 		}
+		// 云资料库参考资料（IMA 入站同步缓存；无命中为空串，不注入）
+		reference := BuildKnowledgeReference(ctx, db, topicNames)
 
 		provider, err := mgr.Provider()
 		if err != nil {
@@ -111,6 +113,7 @@ func NewDiagnoseHandler(mgr *ai.Manager, db *sql.DB, kgSvc *kg.Service, logger *
 			Solution:      solution,
 			Topics:        topicCtx,
 			Profile:       profile,
+			Reference:     reference,
 		})
 		duration := time.Since(start).Milliseconds()
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/goccy/go-yaml"
 )
@@ -24,11 +25,23 @@ type AISection struct {
 	MaxRetries int    `yaml:"max_retries"`
 }
 
+// ImaSection 腾讯 IMA 云资料库配置（开放接口凭证与同步目标）。
+type ImaSection struct {
+	ClientID        string `yaml:"client_id"`
+	APIKey          string `yaml:"api_key"`
+	KnowledgeBaseID string `yaml:"knowledge_base_id"` // 入站拉取资料的知识库 ID
+	NoteFolder      string `yaml:"note_folder"`       // 出站笔记写入的笔记本名称
+}
+
 // FileConfig config.yaml 根结构。
 type FileConfig struct {
 	Server ServerConfig `yaml:"server"`
 	AI     AISection    `yaml:"ai"`
+	IMA    ImaSection   `yaml:"ima"`
 }
+
+// 配置文件读改写互斥锁：AI 配置与 IMA 配置可能并发保存，避免后写覆盖先写。
+var fileCfgMu sync.Mutex
 
 // defaultFileConfig 返回默认配置（智谱 GLM，API Key 留空）。
 func defaultFileConfig() *FileConfig {
@@ -41,6 +54,7 @@ func defaultFileConfig() *FileConfig {
 			TimeoutSec: 60,
 			MaxRetries: 1,
 		},
+		IMA: ImaSection{NoteFolder: "错题本"},
 	}
 }
 
@@ -60,6 +74,15 @@ ai:
   model: "%s"
   timeout_sec: %d
   max_retries: %d
+
+ima:
+  # 腾讯 IMA 开放接口凭证（https://ima.qq.com/agent-interface 申请；密钥仅保存在本机）
+  client_id: "%s"
+  api_key: "%s"
+  # 入站拉取资料的知识库 ID（留空表示不拉取资料）
+  knowledge_base_id: "%s"
+  # 出站错题总结笔记写入的笔记本名称
+  note_folder: "%s"
 `
 
 // DefaultConfigPath 返回默认配置文件路径（数据目录下 config.yaml）。
@@ -108,12 +131,29 @@ func LoadFileConfig(path string) (*FileConfig, error) {
 // 用固定模板生成（保留注释说明），而非 yaml.Marshal——
 // 用户手改或界面保存后文件始终带使用说明。
 func SaveFileConfig(path string, fc *FileConfig) error {
+	noteFolder := fc.IMA.NoteFolder
+	if noteFolder == "" {
+		noteFolder = "错题本"
+	}
 	out := fmt.Sprintf(configTemplate,
 		fc.Server.Port, fc.Server.Debug,
 		fc.AI.BaseURL, fc.AI.APIKey, fc.AI.Model,
 		fc.AI.TimeoutSec, fc.AI.MaxRetries,
+		fc.IMA.ClientID, fc.IMA.APIKey, fc.IMA.KnowledgeBaseID, noteFolder,
 	)
 	return atomicWrite(path, []byte(out))
+}
+
+// UpdateFileConfig 加锁读改写配置文件（mutate 内只改自己负责的段），避免并发保存互相覆盖。
+func UpdateFileConfig(path string, mutate func(*FileConfig)) error {
+	fileCfgMu.Lock()
+	defer fileCfgMu.Unlock()
+	fc, err := LoadFileConfig(path)
+	if err != nil {
+		return err
+	}
+	mutate(fc)
+	return SaveFileConfig(path, fc)
 }
 
 // atomicWrite 原子写文件：写同目录临时文件后 rename 覆盖。

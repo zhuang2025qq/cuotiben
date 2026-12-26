@@ -17,6 +17,7 @@ const router = createRouter({
     { path: '/training', name: 'training', component: () => import('../views/TrainingView.vue') },
     { path: '/training/history', name: 'training-history', component: () => import('../views/TrainingHistoryView.vue') },
     { path: '/usage', name: 'usage', component: () => import('../views/UsageView.vue') },
+    { path: '/ima', name: 'ima', component: () => import('../views/ImaView.vue') },
     { path: '/settings', name: 'settings', component: () => import('../views/SettingsView.vue') },
   ],
 })

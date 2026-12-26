@@ -274,13 +274,16 @@ func TeacherChat(ctx context.Context, db *sql.DB, kgSvc *kg.Service, mgr *ai.Man
 	msgs := buildTeacherHistory(history, content)
 
 	// 学习者画像（跨会话）：历史错题/错因/薄弱点/训练正确率，失败降级为不注入
-	profile, perr := BuildLearnerProfile(ctx, db, s.Subject, s.Grade, teacherFocusTopics(ctx, kgSvc, &s))
+	focus := teacherFocusTopics(ctx, kgSvc, &s)
+	profile, perr := BuildLearnerProfile(ctx, db, s.Subject, s.Grade, focus)
 	if perr != nil {
 		if logger != nil {
 			logger.Warn("构建学习者画像失败，本次不注入", zap.Error(perr))
 		}
 		profile = ""
 	}
+	// 云资料库参考资料（IMA 入站同步缓存，按关联知识点检索；无命中返回空串）
+	reference := BuildKnowledgeReference(ctx, db, focus)
 
 	provider, err := mgr.Provider()
 	if err != nil {
@@ -289,11 +292,12 @@ func TeacherChat(ctx context.Context, db *sql.DB, kgSvc *kg.Service, mgr *ai.Man
 
 	start := time.Now()
 	result, err := provider.TeacherChat(ctx, ai.TeacherChatRequest{
-		Subject: s.Subject,
-		Grade:   s.Grade,
-		History: msgs,
-		Context: bg,
-		Profile: profile,
+		Subject:   s.Subject,
+		Grade:     s.Grade,
+		History:   msgs,
+		Context:   bg,
+		Profile:   profile,
+		Reference: reference,
 	})
 	duration := time.Since(start).Milliseconds()
 	var usage ai.Usage
