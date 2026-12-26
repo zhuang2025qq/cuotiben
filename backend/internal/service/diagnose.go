@@ -80,6 +80,20 @@ func NewDiagnoseHandler(mgr *ai.Manager, db *sql.DB, kgSvc *kg.Service, logger *
 		}
 		progress(25)
 
+		// 学习者画像（跨会话）：判断反复出错还是偶发；失败降级为不注入
+		topicNames := make([]string, 0, len(topicCtx))
+		for _, tc := range topicCtx {
+			topicNames = append(topicNames, tc.Name)
+		}
+		var profile string
+		if p, perr := BuildLearnerProfile(ctx, db, subject, grade, topicNames); perr != nil {
+			if logger != nil {
+				logger.Warn("构建学习者画像失败，本次不注入", zap.Error(perr))
+			}
+		} else {
+			profile = p
+		}
+
 		provider, err := mgr.Provider()
 		if err != nil {
 			return nil, err
@@ -96,6 +110,7 @@ func NewDiagnoseHandler(mgr *ai.Manager, db *sql.DB, kgSvc *kg.Service, logger *
 			CorrectAnswer: correctAns,
 			Solution:      solution,
 			Topics:        topicCtx,
+			Profile:       profile,
 		})
 		duration := time.Since(start).Milliseconds()
 

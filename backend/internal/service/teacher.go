@@ -273,6 +273,15 @@ func TeacherChat(ctx context.Context, db *sql.DB, kgSvc *kg.Service, mgr *ai.Man
 	}
 	msgs := buildTeacherHistory(history, content)
 
+	// 学习者画像（跨会话）：历史错题/错因/薄弱点/训练正确率，失败降级为不注入
+	profile, perr := BuildLearnerProfile(ctx, db, s.Subject, s.Grade, teacherFocusTopics(ctx, kgSvc, &s))
+	if perr != nil {
+		if logger != nil {
+			logger.Warn("构建学习者画像失败，本次不注入", zap.Error(perr))
+		}
+		profile = ""
+	}
+
 	provider, err := mgr.Provider()
 	if err != nil {
 		return nil, err
@@ -284,6 +293,7 @@ func TeacherChat(ctx context.Context, db *sql.DB, kgSvc *kg.Service, mgr *ai.Man
 		Grade:   s.Grade,
 		History: msgs,
 		Context: bg,
+		Profile: profile,
 	})
 	duration := time.Since(start).Milliseconds()
 	var usage ai.Usage
@@ -432,6 +442,26 @@ func questionTopicNames(ctx context.Context, kgSvc *kg.Service, questionID strin
 		}
 	}
 	return names, nil
+}
+
+// teacherFocusTopics 当前答疑会话涉及的聚焦知识点名称（用于画像里标注历史出错次数）。
+func teacherFocusTopics(ctx context.Context, kgSvc *kg.Service, s *TeacherSession) []string {
+	if kgSvc == nil {
+		return nil
+	}
+	switch {
+	case s.QuestionID != "":
+		names, err := questionTopicNames(ctx, kgSvc, s.QuestionID)
+		if err != nil {
+			return nil
+		}
+		return names
+	case s.TopicID != "":
+		if tp, ok := kgSvc.Engine().Get(s.TopicID); ok {
+			return []string{tp.Name}
+		}
+	}
+	return nil
 }
 
 // truncateRunes 按字符数截断（不切断多字节字符）。
