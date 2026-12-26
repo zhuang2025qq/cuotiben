@@ -35,6 +35,7 @@ type teacherChatPromptData struct {
 	SubjectName string
 	GradeHint   string
 	Context     string
+	Profile     string
 }
 
 // BuildTeacherChatPrompt 渲染数学老师答疑提示词。
@@ -89,6 +90,7 @@ type diagnosePromptData struct {
 	CorrectAnswer string
 	Solution      string
 	Topics        []TopicContext
+	Profile       string
 }
 
 // questionTypeName 题型代码转中文。

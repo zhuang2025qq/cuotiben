@@ -155,6 +155,7 @@ func (p *CloudProvider) Diagnose(ctx context.Context, req DiagnoseRequest) (*Dia
 		CorrectAnswer: req.CorrectAnswer,
 		Solution:      req.Solution,
 		Topics:        req.Topics,
+		Profile:       req.Profile,
 	})
 	if err != nil {
 		return nil, err
@@ -268,6 +269,7 @@ func (p *CloudProvider) TeacherChat(ctx context.Context, req TeacherChatRequest)
 		SubjectName: SubjectName(req.Subject),
 		GradeHint:   GradeHint(req.Grade),
 		Context:     req.Context,
+		Profile:     req.Profile,
 	})
 	if err != nil {
 		return nil, err

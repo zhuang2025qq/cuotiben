@@ -12,7 +12,9 @@
 
 {{if .Topics}}本题关联的知识点上下文（供参考）：
 {{range .Topics}}- {{.Name}}：{{.Description}}{{if .MasteryCriteria}}（掌握标准：{{join .MasteryCriteria "、"}}）{{end}}{{if .Prereqs}}（先修知识：{{join .Prereqs "、"}}）{{end}}
-{{end}}{{end}}输出 JSON Schema：
+{{end}}{{end}}{{if .Profile}}学生过往学习画像（用于判断这道错题是偶发还是反复出错，供定因参考，不要编造画像之外的信息）：
+{{.Profile}}
+{{end}}输出 JSON Schema：
 {
   "error_categories": ["从枚举中选 1-3 个：概念混淆|计算失误|审题不清|方法选择错误|知识缺失|表达不规范|时间不足"],
   "root_cause": "根本原因的简明分析，1-3 句话",
