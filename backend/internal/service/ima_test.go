@@ -62,6 +62,9 @@ type fakeImaClient struct {
 	mediaTexts map[string]string
 	mediaErr   map[string]error
 	mediaCalls int
+	pdfTexts   map[string]string
+	pdfErr     map[string]error
+	pdfCalls   int
 	imported   []fakeImportCall
 	appended   []fakeAppendCall
 }
@@ -91,6 +94,17 @@ func (f *fakeImaClient) FetchMediaText(_ context.Context, mediaID string) (strin
 		return text, nil
 	}
 	return "", errors.New("资料内容不是纯文本")
+}
+
+func (f *fakeImaClient) FetchPDFText(_ context.Context, mediaID string) (string, error) {
+	f.pdfCalls++
+	if err := f.pdfErr[mediaID]; err != nil {
+		return "", err
+	}
+	if text, ok := f.pdfTexts[mediaID]; ok {
+		return text, nil
+	}
+	return "", errors.New("PDF 文本提取失败")
 }
 
 func (f *fakeImaClient) ImportDoc(_ context.Context, title, content, folderName string) (string, error) {
@@ -301,6 +315,45 @@ func TestSyncInboundFallbackFetchMediaText(t *testing.T) {
 	}
 	if pdfSnippet != "" {
 		t.Fatalf("PDF 不应抓正文，snippet 应为空: %q", pdfSnippet)
+	}
+}
+
+func TestSyncInboundPDFSnippet(t *testing.T) {
+	db := setupImaTestDB(t)
+	fc := &fakeImaClient{
+		searchResults: map[string][]ima.SearchItem{
+			"分数加法": {
+				{MediaID: "pdf_1", Title: "义务教育教科书·数学五年级上册.pdf", MediaType: 1},
+				{MediaID: "pdf_2", Title: "第二份教材.pdf", MediaType: 1},
+				{MediaID: "pdf_3", Title: "第三份教材.pdf", MediaType: 1},
+			},
+		},
+		pdfTexts: map[string]string{
+			"pdf_1": strings.Repeat("前情提要。", 120) + "同分母的分数加法：分母不变，分子相加。" + strings.Repeat("后文。", 120),
+			"pdf_2": "另一本教材的分数加法讲解。",
+			"pdf_3": "不应被解析的第三份 PDF。",
+		},
+	}
+	ctx := context.Background()
+	if _, err := SyncInbound(ctx, db, fc, "kb_1", []string{"分数加法"}); err != nil {
+		t.Fatalf("SyncInbound: %v", err)
+	}
+	// 单次同步最多解析 2 份 PDF
+	if fc.pdfCalls != 2 {
+		t.Fatalf("PDF 解析次数应受上限控制为 2，got %d", fc.pdfCalls)
+	}
+	var s1, s3 string
+	if err := db.QueryRow(`SELECT snippet FROM ima_knowledge WHERE media_id = 'pdf_1'`).Scan(&s1); err != nil {
+		t.Fatalf("读 pdf_1 缓存: %v", err)
+	}
+	if !strings.Contains(s1, "同分母的分数加法") || !strings.HasPrefix(s1, "…") {
+		t.Fatalf("PDF 摘要应包含关键词附近内容并带省略号: %q", s1)
+	}
+	if err := db.QueryRow(`SELECT snippet FROM ima_knowledge WHERE media_id = 'pdf_3'`).Scan(&s3); err != nil {
+		t.Fatalf("读 pdf_3 缓存: %v", err)
+	}
+	if s3 != "" {
+		t.Fatalf("超出上限的 PDF 不应解析: %q", s3)
 	}
 }
 

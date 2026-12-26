@@ -36,6 +36,14 @@
       {
         "from": "bin/cuotiben-server",
         "to": "cuotiben-server"
+      },
+      {
+        "from": "bin/pdf-extract.exe",
+        "to": "pdf-extract.exe"
+      },
+      {
+        "from": "bin/pdf-extract",
+        "to": "pdf-extract"
       }
     ],
     "win": {

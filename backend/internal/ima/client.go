@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"cuotiben/internal/pdftext"
 )
 
 // DefaultBaseURL IMA 开放接口地址。
@@ -59,18 +61,26 @@ type SearchItem struct {
 	MediaType        int    `json:"media_type"`
 }
 
-// 支持的纯文本媒体类型（教材整理稿、Markdown、TXT 等，可直接下载取正文）。
+// 支持的媒体类型与下载上限。
 const (
+	mediaTypePDF      = 1
 	mediaTypeMarkdown = 7
 	mediaTypeTXT      = 13
 
-	// maxMediaTextBytes 拉取正文的最大字节数，避免大文件拖慢同步。
-	maxMediaTextBytes = 1 << 20
+	// maxMediaTextBytes 拉取纯文本正文的最大字节数。
+	maxMediaTextBytes = 2 << 20
+	// maxPDFBytes 拉取 PDF 原文件的最大字节数（电子教材通常几十 MB）。
+	maxPDFBytes = 80 << 20
 )
 
 // IsTextMedia 是否为可直接抓取正文的纯文本资料（Markdown / TXT）。
 func (it SearchItem) IsTextMedia() bool {
 	return it.MediaType == mediaTypeMarkdown || it.MediaType == mediaTypeTXT
+}
+
+// IsPDF 是否为 PDF 资料。
+func (it SearchItem) IsPDF() bool {
+	return it.MediaType == mediaTypePDF
 }
 
 // Note 笔记摘要（用于找回已同步的笔记）。
@@ -205,12 +215,10 @@ func (c *Client) SearchKnowledge(ctx context.Context, kbID, query string) ([]Sea
 	return all, nil
 }
 
-// FetchMediaText 下载 Markdown / TXT 类资料正文（用于搜索无高亮片段时补抓摘要）。
-// IMA 搜索接口实测 highlight_content 常为空，正文可通过 get_media_info 换签名地址后下载。
-// 非纯文本媒体（PDF / Word 等）返回错误，由调用方跳过。
-func (c *Client) FetchMediaText(ctx context.Context, mediaID string) (string, error) {
+// downloadMedia 通过 get_media_info 换取签名地址并下载资料原始内容。
+func (c *Client) downloadMedia(ctx context.Context, mediaID string, maxBytes int64) (int, []byte, error) {
 	if strings.TrimSpace(mediaID) == "" {
-		return "", errors.New("缺少 media_id")
+		return 0, nil, errors.New("缺少 media_id")
 	}
 	var data struct {
 		MediaType int `json:"media_type"`
@@ -220,38 +228,65 @@ func (c *Client) FetchMediaText(ctx context.Context, mediaID string) (string, er
 		} `json:"url_info"`
 	}
 	if err := c.do(ctx, "/openapi/wiki/v1/get_media_info", map[string]any{"media_id": mediaID}, &data); err != nil {
-		return "", err
-	}
-	if data.MediaType != mediaTypeMarkdown && data.MediaType != mediaTypeTXT {
-		return "", fmt.Errorf("媒体类型 %d 不支持提取正文", data.MediaType)
+		return data.MediaType, nil, err
 	}
 	if data.URLInfo.URL == "" {
-		return "", errors.New("IMA 未返回下载地址")
+		return data.MediaType, nil, errors.New("IMA 未返回下载地址")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, data.URLInfo.URL, nil)
 	if err != nil {
-		return "", fmt.Errorf("构造下载请求: %w", err)
+		return data.MediaType, nil, fmt.Errorf("构造下载请求: %w", err)
 	}
 	for k, v := range data.URLInfo.Headers {
 		req.Header.Set(k, v)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("下载资料正文失败: %w", err)
+		return data.MediaType, nil, fmt.Errorf("下载资料失败: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("下载资料正文 HTTP %d", resp.StatusCode)
+		return data.MediaType, nil, fmt.Errorf("下载资料 HTTP %d", resp.StatusCode)
 	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxMediaTextBytes))
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
 	if err != nil {
-		return "", fmt.Errorf("读取资料正文: %w", err)
+		return data.MediaType, nil, fmt.Errorf("读取资料内容: %w", err)
+	}
+	if int64(len(raw)) > maxBytes {
+		return data.MediaType, nil, fmt.Errorf("资料超过最大下载限制（%d MB）", maxBytes>>20)
+	}
+	return data.MediaType, raw, nil
+}
+
+// FetchMediaText 下载 Markdown / TXT 类资料正文（用于搜索无高亮片段时补抓摘要）。
+// IMA 搜索接口实测 highlight_content 常为空，正文可通过 get_media_info 换签名地址后下载。
+// 非纯文本媒体（PDF / Word 等）返回错误，由调用方跳过。
+func (c *Client) FetchMediaText(ctx context.Context, mediaID string) (string, error) {
+	mt, raw, err := c.downloadMedia(ctx, mediaID, maxMediaTextBytes)
+	if err != nil {
+		return "", err
+	}
+	if mt != mediaTypeMarkdown && mt != mediaTypeTXT {
+		return "", fmt.Errorf("媒体类型 %d 不支持提取正文", mt)
 	}
 	// 防二进制内容：含 NUL 字节视为不可读文本
 	if bytes.IndexByte(raw, 0) >= 0 {
 		return "", errors.New("资料内容不是纯文本")
 	}
 	return string(raw), nil
+}
+
+// FetchPDFText 下载 PDF 资料并提取纯文本。
+// 解析依赖本机 pdftext 提供的辅助程序（随安装包分发）或系统 Python 的 pypdfium2/pypdf。
+func (c *Client) FetchPDFText(ctx context.Context, mediaID string) (string, error) {
+	mt, raw, err := c.downloadMedia(ctx, mediaID, maxPDFBytes)
+	if err != nil {
+		return "", err
+	}
+	if mt != mediaTypePDF {
+		return "", fmt.Errorf("媒体类型 %d 不是 PDF", mt)
+	}
+	return pdftext.Extract(ctx, raw)
 }
 
 // ImportDoc 新建 Markdown 笔记并返回 note_id。

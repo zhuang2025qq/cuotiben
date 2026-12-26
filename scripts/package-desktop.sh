@@ -39,6 +39,27 @@ npm run build
 echo "==> 构建 ${GOOS}/${GOARCH} 后端"
 VERSION="$VERSION" bash "$ROOT/scripts/build-desktop-server.sh" "$GOOS" "$GOARCH"
 
+echo "==> 构建 PDF 文本提取辅助程序"
+# PyInstaller 不能交叉编译：仅当主机架构与目标架构一致时构建，否则跳过（运行时回退系统 Python）
+HOST_ARCH="$(uname -m)"
+case "$HOST_ARCH" in
+  arm64|aarch64) HOST_GOARCH="arm64" ;;
+  x86_64|amd64)  HOST_GOARCH="amd64" ;;
+  *)             HOST_GOARCH="$HOST_ARCH" ;;
+esac
+HOST_OS="$(uname -s)"
+case "$PLATFORM" in
+  mac)   TARGET_HOST_OS="Darwin" ;;
+  win)   TARGET_HOST_OS="MINGW" ;;
+  linux) TARGET_HOST_OS="Linux" ;;
+esac
+if [ "$HOST_GOARCH" = "$GOARCH" ] && [[ "$HOST_OS" == *"$TARGET_HOST_OS"* ]]; then
+  bash "$ROOT/scripts/build-pdf-extract.sh"
+else
+  echo "跳过 PDF 辅助程序构建（主机 ${HOST_OS}/${HOST_GOARCH} 与目标 ${PLATFORM}/${GOARCH} 不一致，无法交叉编译）"
+  rm -f "$ROOT/desktop/bin/pdf-extract" "$ROOT/desktop/bin/pdf-extract.exe"
+fi
+
 echo "==> electron-builder ${PLATFORM} ${EB_ARCH}"
 cd "$ROOT/desktop"
 if [ ! -d node_modules ]; then npm ci --no-audit --no-fund; fi

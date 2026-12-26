@@ -55,6 +55,11 @@ jobs:
             frontend/package-lock.json
             desktop/package-lock.json
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: 解析版本号
         shell: bash
         run: |

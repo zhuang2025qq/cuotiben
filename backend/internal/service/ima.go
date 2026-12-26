@@ -18,6 +18,7 @@ import (
 type ImaSyncer interface {
 	SearchKnowledge(ctx context.Context, kbID, query string) ([]ima.SearchItem, error)
 	FetchMediaText(ctx context.Context, mediaID string) (string, error)
+	FetchPDFText(ctx context.Context, mediaID string) (string, error)
 	ImportDoc(ctx context.Context, title, content, folderName string) (string, error)
 	AppendDoc(ctx context.Context, noteID, content string) error
 	SearchNote(ctx context.Context, title string) ([]ima.Note, error)
@@ -29,7 +30,8 @@ const (
 	imaInboundKeywordLimit   = 12  // 入站自动取知识点关键词的上限（控制接口调用量）
 	imaInboundMaxKeywords    = 20  // 手动传入关键词上限
 	imaKnowledgeSnippetRunes = 400 // 缓存片段最大字符数
-	imaMediaFetchPerSync     = 8   // 单次入站同步最多补抓正文的资料数（控制接口调用量与耗时）
+	imaMediaFetchPerSync     = 8   // 单次入站同步最多补抓文本正文的资料数（控制接口调用量与耗时）
+	imaPDFFetchPerSync       = 2   // 单次入站同步最多解析 PDF 的数量（PDF 下载+解析较慢，严格限量）
 	// 注入提示词的参考资料上限
 	knowledgeRefMaxItems     = 4
 	knowledgeRefSnippetRunes = 140
@@ -359,6 +361,7 @@ func SyncInbound(ctx context.Context, db *sql.DB, client ImaSyncer, kbID string,
 	var firstErr error
 	seen := map[string]bool{}
 	mediaFetch := 0
+	pdfFetch := 0
 	for _, kw := range kws {
 		items, err := client.SearchKnowledge(ctx, kbID, kw)
 		if err != nil {
@@ -378,11 +381,19 @@ func SyncInbound(ctx context.Context, db *sql.DB, client ImaSyncer, kbID string,
 			}
 			seen[id] = true
 			snippet := truncateRunes(stripHighlightTags(it.HighlightContent), imaKnowledgeSnippetRunes)
-			// 平台搜索常不返回高亮片段：对 Markdown / TXT 资料补抓正文，截取关键词附近的摘要
-			if snippet == "" && it.IsTextMedia() && mediaFetch < imaMediaFetchPerSync {
-				mediaFetch++
-				if text, ferr := client.FetchMediaText(ctx, it.MediaID); ferr == nil {
-					snippet = excerptAroundKeyword(text, kw, imaKnowledgeSnippetRunes)
+			// 平台搜索常不返回高亮片段：按媒体类型补抓正文，截取关键词附近的摘要
+			if snippet == "" {
+				switch {
+				case it.IsTextMedia() && mediaFetch < imaMediaFetchPerSync:
+					mediaFetch++
+					if text, ferr := client.FetchMediaText(ctx, it.MediaID); ferr == nil {
+						snippet = excerptAroundKeyword(text, kw, imaKnowledgeSnippetRunes)
+					}
+				case it.IsPDF() && pdfFetch < imaPDFFetchPerSync:
+					pdfFetch++
+					if text, ferr := client.FetchPDFText(ctx, it.MediaID); ferr == nil {
+						snippet = excerptAroundKeyword(text, kw, imaKnowledgeSnippetRunes)
+					}
 				}
 			}
 			if _, err := db.ExecContext(ctx, `

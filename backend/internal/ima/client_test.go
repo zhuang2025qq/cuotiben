@@ -6,6 +6,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -184,6 +187,44 @@ func TestFetchMediaText(t *testing.T) {
 	}
 	if _, err := c.FetchMediaText(context.Background(), "m_pdf"); err == nil {
 		t.Fatal("PDF 等非文本媒体应返回错误")
+	}
+}
+
+func TestFetchPDFText(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("依赖 shell 伪提取器，Windows 跳过")
+	}
+	dir := t.TempDir()
+	fakeHelper := filepath.Join(dir, "pdf-extract")
+	if err := os.WriteFile(fakeHelper, []byte("#!/bin/sh\ncat >/dev/null\nprintf '同分母分数加法讲解'\n"), 0o755); err != nil {
+		t.Fatalf("写入伪提取器: %v", err)
+	}
+	t.Setenv("CUOTIBEN_PDF_EXTRACTOR", fakeHelper)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/openapi/wiki/v1/get_media_info":
+			_, _ = io.WriteString(w, `{"code":0,"msg":"success","data":{"media_type":1,"url_info":{
+				"url":"http://`+r.Host+`/file/book.pdf","headers":{"X-IMA-Sign":"sig-pdf"}}}}`)
+		case r.Method == http.MethodGet && r.URL.Path == "/file/book.pdf":
+			if r.Header.Get("X-IMA-Sign") != "sig-pdf" {
+				t.Errorf("下载未携带签名头: %v", r.Header)
+			}
+			_, _ = w.Write([]byte("%PDF-1.4\nfake-pdf-bytes"))
+		default:
+			t.Errorf("意外请求: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+	c := NewClient("cid-test", "key-test")
+	c.baseURL = srv.URL
+
+	text, err := c.FetchPDFText(context.Background(), "pdf_1")
+	if err != nil {
+		t.Fatalf("FetchPDFText: %v", err)
+	}
+	if !strings.Contains(text, "同分母分数加法") {
+		t.Fatalf("PDF 提取文本错误: %q", text)
 	}
 }
 

@@ -1,0 +1,6 @@
+# PDF 文本提取辅助程序的运行依赖（PyInstaller 打包时安装）
+pypdfium2>=4.0
+# 兜底解析器（pypdfium2 不可用时）
+pypdf>=5.0
+# 打包工具
+pyinstaller>=6.0
